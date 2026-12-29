@@ -1,4 +1,4 @@
-# KDR short
+# KDR sort
 
 ### Ultra-High-Performance Adaptive SIMD Radix Sorting Engine for Modern C++
 
@@ -9,7 +9,7 @@
 [![Bounded-Scratch](https://img.shields.io/badge/scratch%20memory-bounded%20(%E2%89%A41%20MB%2Fthread)-success.svg)](include/kdr/kdr_sort.hpp)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](include/kdr/kdr_sort.hpp)
 
-**KDR short** is a header-only C++17 sorting engine engineered for extreme throughput on modern superscalar architectures. Combining **in-place Most Significant Digit (MSD) Radix partitioning**, **in-register SIMD Bitonic sorting networks**, and **cache-resident Least Significant Digit (LSD) kernels**, KDR short delivers very high sorting throughput for integer, floating-point, and string data across AVX-512, AVX2, and generic CPU platforms. It is the fastest of the libraries compared below on 8-/16-bit integers and on small-range data, and competitive with Google VQSort and Intel `x86-simd-sort` on 32-/64-bit keys (see the reproducible, verified benchmarks).
+**KDR sort** is a header-only C++17 sorting engine engineered for extreme throughput on modern superscalar architectures. Combining **in-place Most Significant Digit (MSD) Radix partitioning**, **in-register SIMD Bitonic sorting networks**, and **cache-resident Least Significant Digit (LSD) kernels**, KDR sort delivers very high sorting throughput for integer, floating-point, and string data across AVX-512, AVX2, and generic CPU platforms. It is the fastest of the libraries compared below on 8-/16-bit integers and on small-range data, and competitive with Google VQSort and Intel `x86-simd-sort` on 32-/64-bit keys (see the reproducible, verified benchmarks).
 
 ---
 
@@ -17,7 +17,7 @@
 
 - 🚀 **8-/16-bit integers (counting-sort fast path):** 10M `uint8_t` in ~5 ms and 5M `uint16_t` in ~8 ms on a single thread - roughly **45-90× faster than `std::sort`**, and **2.4-5× faster than VQSort / `x86-simd-sort`** on 16-bit keys (neither supports 8-bit).
 - ⚡ **Small-range / low-cardinality data:** 5M `uint32_t` in `[0..10k]` takes ~6 ms (AVX2 build) - **~50× faster than `std::sort`** and 1.5-5× faster than VQSort / `x86-simd-sort` (the gap is smaller in the AVX-512 build).
-- 📈 **32-/64-bit uniform keys:** **~4-19× faster than `std::sort`**, but on one thread it is **on par with or somewhat slower than** `x86-simd-sort` and VQSort (about 1.1-1.8× their time). Multi-threading (`kdr::parallel_sort`) is where KDR short is designed to pull ahead; see the note below.
+- 📈 **32-/64-bit uniform keys:** **~4-19× faster than `std::sort`**, but on one thread it is **on par with or somewhat slower than** `x86-simd-sort` and VQSort (about 1.1-1.8× their time). Multi-threading (`kdr::parallel_sort`) is where KDR sort is designed to pull ahead; see the note below.
 - 🔤 **Strings:** ~1.2× faster than `std::sort` on 1M synthetic URLs with long shared prefixes (single thread). Neither VQSort nor `x86-simd-sort` sorts strings.
 - 🛡️ **Bounded scratch memory:** numeric sorts use a fixed per-thread scratch buffer (512 KB for 32-bit, 1 MB for 64-bit keys, allocated once) plus at most a 256 KB counting table for 16-bit keys. String sorting uses O(N) index buffers (~33 bytes per string).
 - 💤 **Warm thread pool:** worker threads block on a `std::condition_variable` (0% CPU when idle).
@@ -27,7 +27,7 @@
 
 ## Architectural Workflow
 
-The following flowchart illustrates the adaptive multi-stage decision pipeline executed by KDR short upon receiving an input range:
+The following flowchart illustrates the adaptive multi-stage decision pipeline executed by KDR sort upon receiving an input range:
 
 ```mermaid
 flowchart TD
@@ -74,7 +74,7 @@ All numbers in this section were measured by running `benchmarks/bench_compare.c
 
 ### 1. AVX2 build (`-march=haswell`)
 
-| Data type & distribution | N | `std::sort` | VQSort | x86-simd-sort | KDR short | KDR vs `std::sort` |
+| Data type & distribution | N | `std::sort` | VQSort | x86-simd-sort | KDR sort | KDR vs `std::sort` |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `uint8_t` uniform | 10,000,000 | 427.35 | n/a | n/a | **4.84** | 88.4× |
 | `int8_t` uniform | 10,000,000 | 411.03 | n/a | n/a | **5.75** | 71.5× |
@@ -91,7 +91,7 @@ All numbers in this section were measured by running `benchmarks/bench_compare.c
 
 ### 2. AVX-512 build (`-march=sapphirerapids`)
 
-| Data type & distribution | N | `std::sort` | VQSort | x86-simd-sort | KDR short | KDR vs `std::sort` |
+| Data type & distribution | N | `std::sort` | VQSort | x86-simd-sort | KDR sort | KDR vs `std::sort` |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `uint8_t` uniform | 10,000,000 | 446.96 | n/a | n/a | **5.14** | 87.0× |
 | `int8_t` uniform | 10,000,000 | 431.54 | n/a | n/a | **5.65** | 76.4× |
@@ -132,7 +132,7 @@ g++ -std=c++17 -O3 -march=haswell -Iinclude -I~/highway -I~/x86-simd-sort/src \
 
 These were measured by the author on a different machine and have **not** been independently reproduced. KDR (MT) uses all 12 hardware threads, so it must not be compared against single-threaded libraries.
 
-| Data type | N | `std::sort` | KDR short (1T) | KDR short (MT) |
+| Data type | N | `std::sort` | KDR sort (1T) | KDR sort (MT) |
 | :--- | ---: | ---: | ---: | ---: |
 | `uint32_t` uniform | 5,000,000 | 330.22 ms | 52.43 ms | 18.03 ms |
 | `int32_t` uniform | 1,000,000 | 59.84 ms | 10.12 ms | 4.51 ms |
@@ -145,7 +145,7 @@ These were measured by the author on a different machine and have **not** been i
 
 ## Feature Comparison Matrix
 
-| Feature / Capability | `std::sort` | `pdqsort` | Google `VQSort` | Intel `x86-simd-sort` | **KDR short** |
+| Feature / Capability | `std::sort` | `pdqsort` | Google `VQSort` | Intel `x86-simd-sort` | **KDR sort** |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Sorting Paradigm** | Comparison | Hybrid Quicksort | SIMD Quicksort | SIMD Quicksort / Network | **Adaptive MSD/LSD Radix + SIMD** |
 | **Auxiliary Memory** | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | $O(\log N)$ | **Fixed scratch for numeric types (≤ 1 MB/thread); $O(N)$ for strings** |
@@ -163,7 +163,7 @@ These were measured by the author on a different machine and have **not** been i
 
 ### 1. The L1D Cache-Line Invariant (`BLOCK_SIZE = 16`)
 Traditional block-buffered in-place MSD algorithms rely on large bucket buffers ($B = 64$ to $256$), which easily exceed L1 Data Cache capacity when fanning out into 256 radix buckets ($256 \times 256 \times 4\text{ B} = 256\text{ KB} \gg 32\text{ KB}$ L1D).  
-KDR short enforces $B = 16$:
+KDR sort enforces $B = 16$:
 $$\text{L1D Footprint} = 256 \times 16 \times 4\text{ B} = 16\text{ KB} \le \text{32 KB L1D}$$
 Each 16-element block precisely matches one 64-byte hardware cache line. Bucket fills write sequentially into warm L1 lines without evicting surrounding CPU state.
 
@@ -179,7 +179,7 @@ Each 16-element block precisely matches one 64-byte hardware cache line. Bucket 
 ```
 
 ### 2. AVX2 Vector Block Streaming (`store_block_fast`)
-When flushing a completed 16-element buffer to the destination partition, calling standard `std::memcpy` introduces function call overhead, register spills, and branching. KDR short replaces all flush operations with unrolled 256-bit AVX2 intrinsic stores:
+When flushing a completed 16-element buffer to the destination partition, calling standard `std::memcpy` introduces function call overhead, register spills, and branching. KDR sort replaces all flush operations with unrolled 256-bit AVX2 intrinsic stores:
 ```cpp
 // Direct 256-bit register stores: 16 x uint32_t = 2 x _mm256_storeu_si256
 _mm256_storeu_si256(reinterpret_cast<__m256i*>(dst),     v0);
@@ -188,14 +188,14 @@ _mm256_storeu_si256(reinterpret_cast<__m256i*>(dst + 8), v1);
 This avoids the call overhead of `std::memcpy` for these fixed-size block flushes.
 
 ### 3. Software Memory Prefetching
-During Phase 1 bucket allocation and sequential stream consumption, KDR short issues asynchronous hardware prefetch instructions:
+During Phase 1 bucket allocation and sequential stream consumption, KDR sort issues asynchronous hardware prefetch instructions:
 ```cpp
 _mm_prefetch(reinterpret_cast<const char*>(ptr + PREFETCH_DISTANCE), _MM_HINT_T0);
 ```
 By loading subsequent cache lines into L1D while the CPU computes radix histograms, DRAM latency penalties are effectively masked.
 
 ### 4. Cache-Resident 3-Stage 8-Bit LSD Engine
-For sub-partitions with $N \le 131{,}072$ elements, KDR short transitions into a high-speed branchless LSD engine. Each stage processes an 8-bit radix:
+For sub-partitions with $N \le 131{,}072$ elements, KDR sort transitions into a high-speed branchless LSD engine. Each stage processes an 8-bit radix:
 - **Histogram Size:** $256 \times 4\text{ B} = 1\text{ KB}$ (100% L1D resident).
 - **Loop Unrolling:** 4-way unrolled counting and scatter passes maximize instruction-level parallelism (ILP) and pipeline saturation.
 
@@ -209,12 +209,12 @@ Numeric sorts do not allocate memory proportional to the input. Each thread owns
 
 ### 1. Installation
 
-KDR short is a single-header library. Simply copy `include/kdr/kdr_sort.hpp` into your project's include directory:
+KDR sort is a single-header library. Simply copy `include/kdr/kdr_sort.hpp` into your project's include directory:
 
 ```bash
-git clone https://github.com/SHo-oTR/KDR_short.git
+git clone https://github.com/SHo-oTR/KDR_sort.git
 # Copy kdr_sort.hpp into your include path
-cp KDR_short/include/kdr/kdr_sort.hpp /your/project/include/kdr/
+cp KDR_sort/include/kdr/kdr_sort.hpp /your/project/include/kdr/
 ```
 
 ### 2. Basic Usage
